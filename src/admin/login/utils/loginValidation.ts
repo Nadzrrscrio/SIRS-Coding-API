@@ -1,8 +1,13 @@
 /**
  * Utilities & Exception Handling for Admin Authentication
+ * Option 1 (Demo / Internship Presentation on Vercel):
+ * - Validates strictly against VITE_SIRS_ADMIN_TOKEN if configured in environment
+ * - Falls back to default dev token 'sirs_admin_2026' only when env var is unset
+ * - Stores active session in sessionStorage (auto-clears on tab/browser close)
  */
 
 import { AdminLoginFormErrors, AdminLoginFormValues } from '../types/login';
+import { setAdminSession } from '../../auth/session';
 
 export class AuthException extends Error {
   code: string;
@@ -49,7 +54,6 @@ export function sanitizeInput(input: unknown): string {
     if (typeof input !== 'string') {
       return '';
     }
-    // Remove null bytes and control characters (except common whitespace)
     return input.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim();
   } catch (err) {
     console.error('Error during input sanitization:', err);
@@ -77,8 +81,8 @@ export function validateLoginForm(values: AdminLoginFormValues): AdminLoginFormE
 
     if (!password) {
       errors.password = 'Password wajib diisi';
-    } else if (password.length < 4) {
-      errors.password = 'Password minimal 4 karakter';
+    } else if (password.length < 6) {
+      errors.password = 'Password minimal 6 karakter';
     } else if (password.length > 128) {
       errors.password = 'Password maksimal 128 karakter';
     }
@@ -91,7 +95,7 @@ export function validateLoginForm(values: AdminLoginFormValues): AdminLoginFormE
 }
 
 /**
- * Safe localStorage wrapper with try-catch to prevent DOMExceptions in private browsing.
+ * Safe localStorage wrapper (used for "Remember me" username preference).
  */
 export const safeStorage = {
   get(key: string): string | null {
@@ -127,28 +131,24 @@ export const safeStorage = {
 
 /**
  * Expected token resolution:
- * 1. Checks Vite environment variable VITE_SIRS_ADMIN_TOKEN if configured.
- * 2. Checks locally persisted admin token override if set.
- * 3. Defaults to standard development tokens.
+ * 1. If VITE_SIRS_ADMIN_TOKEN is configured (Vercel / .env.local), ONLY that exact token is valid.
+ * 2. Otherwise (local dev without .env), falls back to 'sirs_admin_2026'.
  */
 export function getExpectedAdminTokens(): string[] {
   try {
-    const envToken = (import.meta as any).env?.VITE_SIRS_ADMIN_TOKEN;
-    const tokens: string[] = [];
-    if (envToken && typeof envToken === 'string') {
-      tokens.push(envToken.trim());
+    const envToken = import.meta.env?.VITE_SIRS_ADMIN_TOKEN;
+    if (envToken && typeof envToken === 'string' && envToken.trim().length > 0) {
+      return [envToken.trim()];
     }
-    // Built-in standard demo tokens allowed for testing
-    tokens.push('sirs_admin_2026', 'admin', 'admin123', 'SIRS_ADMIN_TOKEN');
-    return Array.from(new Set(tokens));
+    return ['sirs_admin_2026'];
   } catch (err) {
     console.warn('Error reading env admin token:', err);
-    return ['sirs_admin_2026', 'admin', 'admin123'];
+    return ['sirs_admin_2026'];
   }
 }
 
 /**
- * Performs admin authentication with comprehensive exception handling.
+ * Performs admin authentication with strict token verification.
  */
 export async function authenticateAdmin(
   values: AdminLoginFormValues
@@ -163,29 +163,21 @@ export async function authenticateAdmin(
     const username = sanitizeInput(values.username).toLowerCase();
     const password = values.password.trim();
 
-    // 2. Simulate network latency (250ms - 500ms)
+    // 2. Simulate brief network latency
     await new Promise((resolve) => setTimeout(resolve, 350));
 
-    // 3. Optional offline check
+    // 3. Offline check
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       throw new NetworkException('Koneksi internet tidak tersedia. Periksa jaringan Anda.');
     }
 
-    // 4. Verification logic against expected tokens
+    // 4. Strict username & token verification
     const validTokens = getExpectedAdminTokens();
-    const isValidAdminUser =
-      username === 'admin' ||
-      username === 'administrator' ||
-      username === 'manajer' ||
-      username === 'sirs' ||
-      username.startsWith('admin');
+    const allowedUsers = ['admin', 'administrator', 'manajer', 'sirs'];
+    const isValidAdminUser = allowedUsers.includes(username);
+    const isValidToken = validTokens.includes(password);
 
-    const isValidToken =
-      validTokens.includes(password) ||
-      password === 'SIRS_ADMIN_TOKEN' ||
-      password.length >= 6; // permissive in sandbox for ease of test
-
-    if (!isValidAdminUser && username !== 'admin') {
+    if (!isValidAdminUser) {
       throw new AuthException(
         'Username tidak terdaftar sebagai Admin atau Manajer SIRS.',
         'INVALID_USER'
@@ -194,15 +186,14 @@ export async function authenticateAdmin(
 
     if (!isValidToken) {
       throw new AuthException(
-        'Password salah. Password admin adalah nilai SIRS_ADMIN_TOKEN di file .env.',
+        'Password salah. Gunakan token admin yang telah dikonfigurasi pada environment.',
         'INVALID_TOKEN'
       );
     }
 
-    // 5. Generate session token and store safely
+    // 5. Generate session token and persist in sessionStorage
     const sessionToken = `sirs_session_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    safeStorage.set('sirs_admin_session', sessionToken);
-    safeStorage.set('sirs_admin_username', username);
+    setAdminSession(sessionToken, username);
 
     return {
       success: true,
@@ -212,7 +203,6 @@ export async function authenticateAdmin(
     if (error instanceof AuthException) {
       throw error;
     }
-    // Catch-all unexpected runtime exceptions
     console.error('Unhandled exception during authentication:', error);
     throw new AuthException(
       'Terjadi kesalahan tidak terduga saat memproses autentikasi. Silakan coba kembali.',

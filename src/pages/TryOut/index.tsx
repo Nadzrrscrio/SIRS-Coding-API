@@ -1,11 +1,6 @@
 /**
  * TryOut Page — Halaman "Uji Coba" API koding klinis.
- *
- * Semua data masih menggunakan mock (constants/mockData.ts).
- * TODO: Hubungkan ke backend saat diminta:
- *   - Kartu kiri  → POST /api/v1/trial/code
- *   - Kartu kanan → POST /api/v1/code/keluhan (tangani 401/403)
- *   - Kuota       → GET  /api/v1/trial/quota
+ * Diselaraskan 100% dengan design pattern Register, Login, dan Simulasi.
  */
 
 import { useState } from 'react';
@@ -17,6 +12,8 @@ import SingleCodeCard from './components/SingleCodeCard';
 import MultiCodeCard from './components/MultiCodeCard';
 import ResultsSection from './components/ResultsSection';
 import TryOutFooter from './components/TryOutFooter';
+import WhatsAppFab from '../../components/WhatsAppFab/WhatsAppFab';
+import InfoToast from '../../components/InfoToast/InfoToast';
 import {
   INITIAL_QUOTA,
   MOCK_SINGLE_RESULTS,
@@ -42,6 +39,7 @@ export default function TryOutPage() {
   /* ---------- Shared state ---------- */
   const [results, setResults] = useState<MockResult[]>([]);
   const [quota, setQuota] = useState(INITIAL_QUOTA);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   /* ---------- Handlers ---------- */
 
@@ -51,7 +49,6 @@ export default function TryOutPage() {
   };
 
   const handleSingleSubmit = () => {
-    // Validasi
     const trimmed = singleInput.trim();
     if (!trimmed) {
       setSingleError('Masukkan teks keluhan terlebih dahulu.');
@@ -61,12 +58,14 @@ export default function TryOutPage() {
       setSingleError('Teks terlalu panjang (maks. 1000 karakter).');
       return;
     }
+    if (quota <= 0) {
+      setSingleError('Kuota uji coba harian telah habis. Daftar API untuk kuota lebih besar.');
+      return;
+    }
 
     setSingleError('');
     setSingleLoading(true);
 
-    // TODO: Ganti setTimeout dengan panggilan POST /api/v1/trial/code
-    //       dan gunakan normalizeResults() adapter pada response.
     setTimeout(() => {
       setResults(MOCK_SINGLE_RESULTS);
       setQuota((prev) => Math.max(0, prev - 1));
@@ -75,7 +74,6 @@ export default function TryOutPage() {
   };
 
   const handleMultiSubmit = () => {
-    // Validasi
     const trimmed = multiKeluhan.trim();
     if (!trimmed) {
       setMultiError('Masukkan teks keluhan terlebih dahulu.');
@@ -85,13 +83,14 @@ export default function TryOutPage() {
       setMultiError('Teks keluhan terlalu panjang (maks. 1000 karakter).');
       return;
     }
+    if (quota <= 0) {
+      setMultiError('Kuota uji coba harian telah habis. Daftar API untuk kuota lebih besar.');
+      return;
+    }
 
     setMultiError('');
     setMultiLoading(true);
 
-    // TODO: Ganti setTimeout dengan panggilan POST /api/v1/code/keluhan
-    //       Endpoint ini TIDAK punya versi trial.
-    //       Tangani 401/403 dengan pesan ramah, jangan menebak autentikasi.
     setTimeout(() => {
       setResults(MOCK_MULTI_RESULTS);
       setQuota((prev) => Math.max(0, prev - 1));
@@ -99,50 +98,78 @@ export default function TryOutPage() {
     }, 600);
   };
 
-  /* ---------- Render ---------- */
+  const handleDocsInfo = () => {
+    setToastMsg('Dokumentasi API lengkap segera hadir. Anda dapat meninjau modul standar pada halaman Landing.');
+  };
 
   return (
-    <div className="tryout-page">
+    <div className="tryout-page" id="tryout-page">
+      {/* Background Circle Ornaments (#FDF6F7) */}
+      <div className="bg-ornament bg-ornament--top-left" aria-hidden="true" />
+      <div className="bg-ornament bg-ornament--top-right" aria-hidden="true" />
+      <div className="bg-ornament bg-ornament--middle-left" aria-hidden="true" />
+      <div className="bg-ornament bg-ornament--bottom-right" aria-hidden="true" />
+
+      {/* Unified Floating Pill Public Navbar */}
       <TryOutHeader />
 
-      <section className="tryout-hero">
-        <h1 className="tryout-hero__title">Uji Coba</h1>
-        <p className="tryout-hero__subtitle">
-          Coba langsung tanpa daftar. Kuota terbatas per hari per perangkat.
-        </p>
-      </section>
+      <main className="tryout-container">
+        {/* Hero Header Matching Register/Simulasi Pattern */}
+        <section className="tryout-hero sirs-animate">
+          <span className="tryout-hero__eyebrow">DEMO INTERAKTIF &middot; TANPA REGISTRASI</span>
+          <h1 className="tryout-hero__title">
+            Uji Coba <span className="tryout-hero__accent">Coding API</span>
+          </h1>
+          <p className="tryout-hero__subtitle">
+            Coba langsung tanpa daftar. Kuota terbatas per hari per perangkat.
+          </p>
+          <QuotaBadge remaining={quota} total={INITIAL_QUOTA} />
+        </section>
 
-      <QuotaBadge remaining={quota} total={INITIAL_QUOTA} />
+        {/* Form Cards Grid */}
+        <section className="tryout-cards sirs-animate sirs-delay-1" aria-label="Form koding">
+          <SingleCodeCard
+            input={singleInput}
+            onInputChange={(v) => {
+              setSingleInput(v);
+              setSingleError('');
+            }}
+            module={selectedModule}
+            onModuleChange={setSelectedModule}
+            onSubmit={handleSingleSubmit}
+            loading={singleLoading}
+            error={singleError}
+            onChipClick={handleChipClick}
+          />
+          <MultiCodeCard
+            keluhan={multiKeluhan}
+            onKeluhanChange={(v) => {
+              setMultiKeluhan(v);
+              setMultiError('');
+            }}
+            diagnosa={multiDiagnosa}
+            onDiagnosaChange={setMultiDiagnosa}
+            maxResults={maxResults}
+            onMaxResultsChange={setMaxResults}
+            mode={mode}
+            onModeChange={setMode}
+            onSubmit={handleMultiSubmit}
+            loading={multiLoading}
+            error={multiError}
+          />
+        </section>
 
-      <section className="tryout-cards" aria-label="Form koding">
-        <SingleCodeCard
-          input={singleInput}
-          onInputChange={(v) => { setSingleInput(v); setSingleError(''); }}
-          module={selectedModule}
-          onModuleChange={setSelectedModule}
-          onSubmit={handleSingleSubmit}
-          loading={singleLoading}
-          error={singleError}
-          onChipClick={handleChipClick}
-        />
-        <MultiCodeCard
-          keluhan={multiKeluhan}
-          onKeluhanChange={(v) => { setMultiKeluhan(v); setMultiError(''); }}
-          diagnosa={multiDiagnosa}
-          onDiagnosaChange={setMultiDiagnosa}
-          maxResults={maxResults}
-          onMaxResultsChange={setMaxResults}
-          mode={mode}
-          onModeChange={setMode}
-          onSubmit={handleMultiSubmit}
-          loading={multiLoading}
-          error={multiError}
-        />
-      </section>
+        {/* Results Panel */}
+        <div className="sirs-animate sirs-delay-2">
+          <ResultsSection results={results} />
+        </div>
+      </main>
 
-      <ResultsSection results={results} />
+      <TryOutFooter onDocsClick={handleDocsInfo} />
 
-      <TryOutFooter />
+      <WhatsAppFab />
+
+      <InfoToast message={toastMsg} onClose={() => setToastMsg(null)} />
     </div>
   );
 }

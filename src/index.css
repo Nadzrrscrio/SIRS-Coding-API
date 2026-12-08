@@ -1,19 +1,36 @@
 /* ============================================
-   Global Styles — Daftar Akses API (Figma Spec)
+   SIRS.ID Global Design System & Motion Tokens
+   Source of Truth: Register, Admin Login, & Simulasi Pages
    ============================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
-/* --- CSS Variables (Figma Hex Palette) --- */
+/* --- CSS Variables (Unified Style Guide) --- */
 :root {
   --primary-red: #E20D20;
+  --primary-red-hover: #C90B1B;
+  --primary-red-soft: #FFF1F2;
+  --primary-red-border: #FFCDD2;
   --text-black: #000000;
+  --text-dark: #0F172A;
   --text-white: #FFFFFF;
+  --white: #FFFFFF;
   --text-placeholder: #62748E;
-  --upload-bg: #FDEBEC;
+  --text-gray: #6D7079;
   --hero-desc: #6D7079;
+  --upload-bg: #FDEBEC;
+  --bg-page: #FFFFFF;
   --bg-ornament: #FDF6F7;
   --border-light: #F0F0F0;
+  --border-card: #F3F4F6;
+  --radius-card: 28px;
+  --radius-panel: 24px;
+  --radius-input: 14px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 12px 36px rgba(226, 13, 32, 0.05), 0 4px 16px rgba(0, 0, 0, 0.03);
+  --shadow-topbar: 0 4px 20px rgba(0, 0, 0, 0.035);
+  --shadow-btn-red: 0 10px 22px rgba(226, 13, 32, 0.28);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* --- Reset --- */
@@ -36,23 +53,23 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   color: var(--text-black);
-  background: #FFFFFF;
+  background: var(--bg-page);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
-/* --- Hide All Scrollbars (Slide bars) Completely --- */
+/* --- Hide Scrollbars Consistently Across Pages --- */
 html,
 body,
 .home-register,
 * {
-  scrollbar-width: none !important; /* Firefox */
-  -ms-overflow-style: none !important; /* IE & Edge */
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
 
 ::-webkit-scrollbar {
-  display: none !important; /* Chrome, Safari, Opera */
+  display: none !important;
   width: 0px !important;
   height: 0px !important;
 }
@@ -68,17 +85,75 @@ body,
   text-align: left;
 }
 
-/* --- Home Register Page Layout (Mobile-first & RWD) --- */
-.home-register {
-  position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow-x: hidden;
-  background: #FFFFFF;
-  padding-bottom: 40px;
+/* ============================================
+   Unified Motion Keyframes & Utilities
+   ============================================ */
+
+@keyframes sirsFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sirsFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sirsScaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sirsFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+@keyframes sirsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sirs-animate {
+  animation: sirsFadeUp 0.5s var(--ease-out) both;
+}
+
+.sirs-delay-1 {
+  animation-delay: 0.06s;
+}
+
+.sirs-delay-2 {
+  animation-delay: 0.12s;
+}
+
+.sirs-delay-3 {
+  animation-delay: 0.18s;
+}
+
+.sirs-delay-4 {
+  animation-delay: 0.24s;
 }
 
 /* --- Background Circle Ornaments (#FDF6F7) --- */
@@ -87,7 +162,8 @@ body,
   border-radius: 50%;
   background: var(--bg-ornament);
   pointer-events: none;
-  z-index: 0; /* Strictly behind cards, headers, and footers */
+  z-index: 0;
+  animation: sirsFloat 12s ease-in-out infinite;
 }
 
 .bg-ornament--top-left {
@@ -102,6 +178,7 @@ body,
   height: 220px;
   top: 20px;
   right: -80px;
+  animation-delay: -3s;
 }
 
 .bg-ornament--middle-left {
@@ -109,6 +186,7 @@ body,
   height: 320px;
   top: 380px;
   left: -140px;
+  animation-delay: -6s;
 }
 
 .bg-ornament--middle-right {
@@ -116,6 +194,7 @@ body,
   height: 360px;
   top: 420px;
   right: -140px;
+  animation-delay: -2s;
 }
 
 .bg-ornament--bottom-left {
@@ -123,6 +202,7 @@ body,
   height: 240px;
   bottom: 80px;
   left: -80px;
+  animation-delay: -8s;
 }
 
 .bg-ornament--bottom-right {
@@ -130,9 +210,106 @@ body,
   height: 260px;
   bottom: -40px;
   right: -60px;
+  animation-delay: -4s;
 }
 
-/* --- Hero Header --- */
+/* --- Shared Page Loading Fallback --- */
+.sirs-page-loader {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #FFFFFF;
+  color: var(--hero-desc);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sirs-page-loader__spinner {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--primary-red-soft);
+  border-top-color: var(--primary-red);
+  animation: sirsSpin 0.7s linear infinite;
+}
+
+/* --- Shared Floating Info Toast --- */
+.sirs-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(460px, calc(100% - 32px));
+  padding: 12px 18px;
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 1.5px solid var(--primary-red-border);
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(226, 13, 32, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  animation: sirsScaleIn 0.25s var(--ease-out) both;
+}
+
+.sirs-toast__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-red);
+  flex-shrink: 0;
+}
+
+.sirs-toast--success {
+  border-color: #A7F3D0;
+}
+
+.sirs-toast--success .sirs-toast__dot {
+  background: #10B981;
+}
+
+.sirs-toast__close {
+  border: none;
+  background: transparent;
+  color: var(--text-placeholder);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.sirs-toast__close:hover {
+  color: var(--primary-red);
+  background: var(--primary-red-soft);
+}
+
+/* ============================================
+   Home Register Page Layout (Mobile-first & RWD)
+   ============================================ */
+.home-register {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+  background: #FFFFFF;
+  padding-bottom: 84px;
+}
+
 .home-register__header {
   position: relative;
   z-index: 10;
@@ -141,6 +318,23 @@ body,
   max-width: 100%;
   width: 100%;
   margin: 0 auto;
+  animation: sirsFadeUp 0.45s var(--ease-out) both;
+}
+
+.home-register__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 14px;
+  margin-bottom: 12px;
+  border-radius: 9999px;
+  background: var(--primary-red-soft);
+  border: 1px solid var(--primary-red-border);
+  color: var(--primary-red);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
 }
 
 .home-register__title {
@@ -165,12 +359,11 @@ body,
   font-size: 13px;
   color: var(--hero-desc);
   margin: 0 auto;
-  max-width: 440px;
-  line-height: 1.55;
+  max-width: 460px;
+  line-height: 1.6;
   text-align: center;
 }
 
-/* --- Form Container & Card --- */
 .home-register__form-container {
   position: relative;
   z-index: 10;
@@ -179,6 +372,7 @@ body,
   padding: 0 16px 24px;
   width: 100%;
   max-width: 450px;
+  animation: sirsFadeUp 0.55s var(--ease-out) 0.08s both;
 }
 
 .home-register__card {
@@ -186,13 +380,13 @@ body,
   border-radius: 28px;
   padding: 28px 24px;
   width: 100%;
-  box-shadow: 0 12px 36px rgba(226, 13, 32, 0.05), 0 4px 16px rgba(0, 0, 0, 0.03);
-  border: 1px solid #F3F4F6;
-  transition: all 0.3s ease;
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-card);
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
 }
 
 /* =============================================
-   Responsive Breakpoints (Figma Mobile 412px / Desktop 1440px)
+   Responsive Breakpoints (Mobile 412px / Desktop 1440px)
    ============================================= */
 
 @media (max-width: 359px) {
@@ -263,7 +457,7 @@ body,
   }
 }
 
-/* Touch targets */
+/* Touch targets & accessibility */
 ::selection {
   background: rgba(226, 13, 32, 0.15);
   color: var(--text-black);
@@ -272,4 +466,15 @@ body,
 :focus-visible {
   outline: 2px solid var(--primary-red);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

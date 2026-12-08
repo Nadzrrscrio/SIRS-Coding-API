@@ -1,9 +1,6 @@
 /**
  * AdminLoginHeader component
- * Displays the top navigation bar and title based on the design mockup:
- * - Brand: "SIRS Coding Service" with UMM badge
- * - Subtitle: "Simulasi nyata: alur pasien end to end, coding ICD-10, klaim IN-CBG, dan rekap rumah sakit."
- * - Navigation pills: "Simulasi", "Dokumentasi", "Redoc"
+ * Unified floating pill top bar + hero header aligned with Simulasi & Manajemen pages.
  */
 
 import React from 'react';
@@ -26,75 +23,70 @@ export const AdminLoginHeader: React.FC<AdminLoginHeaderProps> = ({
     e: React.MouseEvent
   ) => {
     e.preventDefault();
-    try {
-      if (target === 'simulasi') {
-        if (onNavigateSimulasi) onNavigateSimulasi();
-        else window.location.hash = '#simulasi';
-      } else if (target === 'docs' || target === 'redoc') {
-        // Tombol kosong tanpa fungsi perpindahan
-        return;
-      } else if (target === 'landing') {
-        if (onNavigateLanding) onNavigateLanding();
-        else {
-          window.location.hash = '';
-          window.location.pathname = '/';
-        }
-      }
-    } catch (err) {
-      console.error(`Navigation error for target "${target}":`, err);
+    if (target === 'simulasi' && onNavigateSimulasi) {
+      onNavigateSimulasi();
+    } else if (target === 'docs' && onNavigateDocs) {
+      onNavigateDocs();
+    } else if (target === 'redoc' && onNavigateRedoc) {
+      onNavigateRedoc();
+    } else if (target === 'landing' && onNavigateLanding) {
+      onNavigateLanding();
     }
   };
 
   return (
-    <header className="admin-login-header" id="admin-login-header">
-      <div className="admin-login-header__container">
-        {/* Left Side: Brand & Subtitle */}
-        <div className="admin-login-header__brand-block">
-          <div className="admin-login-header__brand-row">
+    <header className="admin-login-header sirs-animate" id="admin-login-header">
+      <div className="admin-login-header__wrapper">
+        {/* Floating Pill Top Bar matching Simulasi & Manajemen */}
+        <div className="admin-login-header__top-bar">
+          <button
+            type="button"
+            className="admin-login-header__brand-btn"
+            onClick={(e) => handleNavClick('landing', e)}
+            title="Kembali ke Landing Page"
+          >
+            <span className="admin-login-header__umm-text">UMM</span>
+            <span className="admin-login-header__brand-sub">SIRS.ID</span>
+          </button>
+
+          <nav className="admin-login-header__nav" aria-label="Menu Layanan SIRS">
             <button
               type="button"
-              className="admin-login-header__umm-logo"
-              onClick={(e) => handleNavClick('landing', e)}
-              title="Kembali ke Beranda"
+              className="admin-login-nav-pill"
+              id="nav-simulasi-btn"
+              onClick={(e) => handleNavClick('simulasi', e)}
             >
-              UMM
+              Simulasi
             </button>
-            <h1 className="admin-login-header__title">
-              SIRS <span className="admin-login-header__title--accent">Coding Service</span>
-            </h1>
-          </div>
+            <button
+              type="button"
+              className="admin-login-nav-pill"
+              id="nav-docs-btn"
+              onClick={(e) => handleNavClick('docs', e)}
+            >
+              Dokumentasi
+            </button>
+            <button
+              type="button"
+              className="admin-login-nav-pill"
+              id="nav-redoc-btn"
+              onClick={(e) => handleNavClick('redoc', e)}
+            >
+              Redoc
+            </button>
+          </nav>
+        </div>
+
+        {/* Centered Hero Header matching Register/Simulasi/Manajemen */}
+        <div className="admin-login-header__hero">
+          <span className="admin-login-header__eyebrow">PORTAL ADMINISTRATOR &amp; VERIFIKASI</span>
+          <h1 className="admin-login-header__title">
+            SIRS <span className="admin-login-header__title--accent">Coding Service</span>
+          </h1>
           <p className="admin-login-header__subtitle">
             Simulasi nyata: alur pasien end to end, coding ICD-10, klaim IN-CBG, dan rekap rumah sakit.
           </p>
         </div>
-
-        {/* Right Side: Navigation Pills */}
-        <nav className="admin-login-header__nav" aria-label="Menu Layanan SIRS">
-          <button
-            type="button"
-            className="admin-login-nav-pill"
-            id="nav-simulasi-btn"
-            onClick={(e) => handleNavClick('simulasi', e)}
-          >
-            Simulasi
-          </button>
-          <button
-            type="button"
-            className="admin-login-nav-pill"
-            id="nav-docs-btn"
-            onClick={(e) => handleNavClick('docs', e)}
-          >
-            Dokumentasi
-          </button>
-          <button
-            type="button"
-            className="admin-login-nav-pill"
-            id="nav-redoc-btn"
-            onClick={(e) => handleNavClick('redoc', e)}
-          >
-            Redoc
-          </button>
-        </nav>
       </div>
     </header>
   );

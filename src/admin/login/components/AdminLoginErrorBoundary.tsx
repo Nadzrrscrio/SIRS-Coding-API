@@ -39,8 +39,7 @@ export class AdminLoginErrorBoundary extends Component<Props, State> {
 
   private handleGoHome = () => {
     try {
-      window.location.hash = '';
-      window.location.pathname = '/';
+      window.location.href = '/';
     } catch {
       window.location.reload();
     }

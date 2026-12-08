@@ -1,11 +1,16 @@
 /**
  * Custom hook for register form state management.
- * TypeScript implementation with strong typing and error handling.
+ * Persists submitted registrations directly into the shared Manajemen Registrasi storage
+ * so they appear immediately in /admin/manajemen -> Registrasi.
  */
 
 import { FormEvent, useCallback, useState } from 'react';
 import { FORM_INITIAL_VALUES, RegisterFormData } from '../constants/formConfig';
 import { FormErrors, validateForm } from '../utils/validators';
+import { VENDOR_REGISTRATIONS_STORAGE_KEY } from '../../../admin/vendor/hooks/useVendorRegistrations';
+import { INITIAL_VENDOR_REGISTRATIONS } from '../../../admin/vendor/data/initialVendors';
+import { safeVendorStorage } from '../../../admin/vendor/utils/vendorUtils';
+import type { VendorRegistration } from '../../../admin/vendor/types/vendor';
 
 export type SubmitStatus = 'success' | 'error' | null;
 
@@ -21,15 +26,30 @@ export interface UseRegisterFormReturn {
   resetForm: () => void;
 }
 
+const ORG_TYPE_MAP: Record<string, string> = {
+  rumah_sakit: 'rumah sakit',
+  klinik: 'klinik',
+  developer: 'developer',
+  vendor: 'vendor',
+  lainnya: 'lainnya',
+};
+
+function formatNowTimestamp(): string {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+}
+
 export function useRegisterForm(): UseRegisterFormReturn {
   const [formData, setFormData] = useState<RegisterFormData>({ ...FORM_INITIAL_VALUES });
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>(null);
 
-  /**
-   * Handles changes for text/select/textarea fields.
-   */
   const handleChange = useCallback((fieldName: keyof RegisterFormData, value: string) => {
     try {
       setFormData((prev) => ({
@@ -48,9 +68,6 @@ export function useRegisterForm(): UseRegisterFormReturn {
     }
   }, []);
 
-  /**
-   * Handles file selection/change.
-   */
   const handleFileChange = useCallback((file: File | null) => {
     try {
       setFormData((prev) => ({
@@ -69,9 +86,6 @@ export function useRegisterForm(): UseRegisterFormReturn {
     }
   }, []);
 
-  /**
-   * Removes the currently selected file.
-   */
   const handleFileRemove = useCallback(() => {
     try {
       setFormData((prev) => ({
@@ -83,9 +97,6 @@ export function useRegisterForm(): UseRegisterFormReturn {
     }
   }, []);
 
-  /**
-   * Resets the entire form to initial state.
-   */
   const resetForm = useCallback(() => {
     try {
       setFormData({ ...FORM_INITIAL_VALUES });
@@ -96,9 +107,6 @@ export function useRegisterForm(): UseRegisterFormReturn {
     }
   }, []);
 
-  /**
-   * Handles form submission with full validation and error handling.
-   */
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       try {
@@ -119,26 +127,60 @@ export function useRegisterForm(): UseRegisterFormReturn {
         setIsSubmitting(true);
         setErrors({});
 
-        // Simulate API submission
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        // Brief realistic feedback delay
+        await new Promise((resolve) => setTimeout(resolve, 700));
 
+        // Persist submitted registration into shared Admin Manajemen storage
+        const existing = safeVendorStorage.get<VendorRegistration[]>(
+          VENDOR_REGISTRATIONS_STORAGE_KEY,
+          INITIAL_VENDOR_REGISTRATIONS
+        );
+        const nextId = Math.max(0, ...existing.map((item) => item.id)) + 1;
+        const normalizedJenis =
+          ORG_TYPE_MAP[formData.jenisOrganisasi] ||
+          formData.jenisOrganisasi.replace(/_/g, ' ').trim() ||
+          'lainnya';
+
+        const newRegistration: VendorRegistration = {
+          id: nextId,
+          nama: formData.nama.trim(),
+          email: formData.email.trim(),
+          jenis: normalizedJenis,
+          org: formData.namaOrganisasi.trim(),
+          situs: formData.situsWeb.trim() || '-',
+          status: 'pending',
+          dok: formData.dokumen ? formData.dokumen.name : null,
+          alasan: formData.alasan.trim() || undefined,
+          tanggalDaftar: formatNowTimestamp(),
+        };
+
+        safeVendorStorage.set(VENDOR_REGISTRATIONS_STORAGE_KEY, [
+          newRegistration,
+          ...existing,
+        ]);
+
+        // Clear fields while keeping success status visible
+        setFormData({ ...FORM_INITIAL_VALUES });
+        setErrors({});
         setSubmitStatus('success');
-        resetForm();
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('Form submission error:', error);
         setSubmitStatus('error');
 
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Terjadi kesalahan saat mengirim pendaftaran. Silakan coba lagi.';
+
         setErrors((prev) => ({
           ...prev,
-          submit:
-            error?.message ||
-            'Terjadi kesalahan saat mengirim pendaftaran. Silakan coba lagi.',
+          submit: message,
         }));
       } finally {
         setIsSubmitting(false);
       }
     },
-    [formData, resetForm]
+    [formData]
   );
 
   return {

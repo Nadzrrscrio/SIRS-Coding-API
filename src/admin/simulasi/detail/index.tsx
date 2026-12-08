@@ -16,6 +16,7 @@ export interface PatientDetailPageProps {
   onBack: () => void;
   onUpdatePatient?: (updatedPatient: Patient) => void;
   onNavigateLanding?: () => void;
+  onInfoToast?: (message: string) => void;
 }
 
 export const PatientDetailPage: React.FC<PatientDetailPageProps> = ({
@@ -23,6 +24,7 @@ export const PatientDetailPage: React.FC<PatientDetailPageProps> = ({
   onBack,
   onUpdatePatient,
   onNavigateLanding,
+  onInfoToast,
 }) => {
   // Tabs and Mode State
   const [activeTab, setActiveTab] = useState<CodingTab>('gejala');
@@ -237,9 +239,10 @@ export const PatientDetailPage: React.FC<PatientDetailPageProps> = ({
         <DetailHeader
           onBackToSimulasi={onBack}
           onNavigateLanding={onNavigateLanding}
+          onInfoToast={onInfoToast}
         />
 
-        {/* Sub-Bar Actions: ← Kembali and Tutup */}
+        {/* Sub-Bar Actions: â† Kembali and Tutup */}
         <DetailSubBar onBack={onBack} onClose={onBack} />
 
         {/* 1. Patient Metadata Card */}
