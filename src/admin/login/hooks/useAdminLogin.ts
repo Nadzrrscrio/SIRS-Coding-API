@@ -162,7 +162,7 @@ export function useAdminLogin(onSuccessCallback?: () => void) {
             onSuccessCallback();
           } else {
             // Default hash or path navigation
-            window.location.hash = '#simulasi';
+            window.location.href = '/admin/simulasi';
           }
         }, 800);
       }

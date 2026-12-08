@@ -1,41 +1,36 @@
 /**
  * VendorManagementTabs component
- * Renders:
- * - Card header: "Manajemen", "admin · admin"
- * - Sub-feature tabs: [Pengguna], [API Key], [Registrasi] (Active)
+ * Renders the unified Manajemen header, KPI summary strip, and 3 active tabs:
+ * [Pengguna] [API Key] [Registrasi]
  */
 
-import React, { useState } from 'react';
+import React from 'react';
+import { getAdminUsername } from '../../auth/session';
+
+export type ManagementTabId = 'Pengguna' | 'API Key' | 'Registrasi';
 
 export interface VendorManagementTabsProps {
-  activeTab?: string;
-  onTabChange?: (tab: string) => void;
-  pendingCount?: number;
+  activeTab: ManagementTabId;
+  onTabChange: (tab: ManagementTabId) => void;
+  totalUsers: number;
+  activeKeysCount: number;
+  pendingCount: number;
 }
 
 export const VendorManagementTabs: React.FC<VendorManagementTabsProps> = ({
-  activeTab = 'Registrasi',
+  activeTab,
   onTabChange,
-  pendingCount = 0,
+  totalUsers,
+  activeKeysCount,
+  pendingCount,
 }) => {
-  const [tabNotice, setTabNotice] = useState<string | null>(null);
+  const adminName = getAdminUsername();
 
-  const tabs = [
-    { id: 'Pengguna', label: 'Pengguna', isTeammateJob: true },
-    { id: 'API Key', label: 'API Key', isTeammateJob: true },
-    { id: 'Registrasi', label: 'Registrasi', isTeammateJob: false },
+  const tabs: { id: ManagementTabId; label: string; count?: number; isAlert?: boolean }[] = [
+    { id: 'Pengguna', label: 'Pengguna', count: totalUsers },
+    { id: 'API Key', label: 'API Key', count: activeKeysCount },
+    { id: 'Registrasi', label: 'Registrasi', count: pendingCount, isAlert: pendingCount > 0 },
   ];
-
-  const handleTabClick = (tab: typeof tabs[0]) => {
-    if (tab.isTeammateJob) {
-      setTabNotice(`Halaman "${tab.label}" merupakan jobdesk terpisah yang sedang dikembangkan.`);
-      setTimeout(() => setTabNotice(null), 3500);
-      return;
-    }
-    if (onTabChange) {
-      onTabChange(tab.id);
-    }
-  };
 
   return (
     <div className="vendor-mgmt-header" id="vendor-mgmt-header">
@@ -44,16 +39,54 @@ export const VendorManagementTabs: React.FC<VendorManagementTabsProps> = ({
           <h2 className="vendor-mgmt-header__title">Manajemen</h2>
           <div className="vendor-mgmt-header__user-badge">
             <span className="vendor-mgmt-header__user-dot" aria-hidden="true" />
-            <span className="vendor-mgmt-header__subtitle">admin &middot; admin</span>
+            <span className="vendor-mgmt-header__subtitle">{adminName} &middot; Administrator</span>
           </div>
         </div>
 
         {pendingCount > 0 && (
-          <div className="vendor-mgmt-header__alert-pill">
+          <button
+            type="button"
+            className="vendor-mgmt-header__alert-pill"
+            onClick={() => onTabChange('Registrasi')}
+            style={{ cursor: 'pointer' }}
+          >
             <span className="vendor-mgmt-header__alert-count">{pendingCount}</span>
             <span>Menunggu Persetujuan</span>
-          </div>
+          </button>
         )}
+      </div>
+
+      {/* Unified KPI Metric Strip */}
+      <div className="mgmt-kpi-grid" aria-label="Ringkasan Manajemen">
+        <button
+          type="button"
+          className={`mgmt-kpi-card ${activeTab === 'Pengguna' ? 'mgmt-kpi-card--active' : ''}`}
+          onClick={() => onTabChange('Pengguna')}
+        >
+          <span className="mgmt-kpi-card__label">TOTAL PENGGUNA</span>
+          <strong className="mgmt-kpi-card__value">{String(totalUsers).padStart(2, '0')}</strong>
+          <span className="mgmt-kpi-card__hint">Akun terdaftar di sistem</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mgmt-kpi-card ${activeTab === 'API Key' ? 'mgmt-kpi-card--active' : ''}`}
+          onClick={() => onTabChange('API Key')}
+        >
+          <span className="mgmt-kpi-card__label">API KEY AKTIF</span>
+          <strong className="mgmt-kpi-card__value">{String(activeKeysCount).padStart(2, '0')}</strong>
+          <span className="mgmt-kpi-card__hint">Kredensial siap pakai</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mgmt-kpi-card ${activeTab === 'Registrasi' ? 'mgmt-kpi-card--active' : ''}`}
+          onClick={() => onTabChange('Registrasi')}
+        >
+          <span className="mgmt-kpi-card__label">REGISTRASI MENUNGGU</span>
+          <strong className="mgmt-kpi-card__value">{String(pendingCount).padStart(2, '0')}</strong>
+          <span className="mgmt-kpi-card__hint">Perlu peninjauan admin</span>
+        </button>
       </div>
 
       {/* Tabs Row: [Pengguna] [API Key] [Registrasi] */}
@@ -67,28 +100,22 @@ export const VendorManagementTabs: React.FC<VendorManagementTabsProps> = ({
               role="tab"
               aria-selected={isActive}
               className={`vendor-tab-btn ${isActive ? 'vendor-tab-btn--active' : ''}`}
-              onClick={() => handleTabClick(tab)}
+              onClick={() => onTabChange(tab.id)}
             >
               <span>{tab.label}</span>
-              {tab.id === 'Registrasi' && pendingCount > 0 && (
-                <span className="vendor-tab-badge">{pendingCount}</span>
+              {typeof tab.count === 'number' && tab.count > 0 && (
+                <span
+                  className={`vendor-tab-badge ${
+                    tab.isAlert ? 'vendor-tab-badge--alert' : ''
+                  }`}
+                >
+                  {tab.count}
+                </span>
               )}
             </button>
           );
         })}
       </div>
-
-      {/* Toast Notice for Teammate Jobs */}
-      {tabNotice && (
-        <div className="vendor-tab-notice" role="status">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E20D20" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="16" x2="12" y2="12" />
-            <line x1="12" y1="8" x2="12.01" y2="8" />
-          </svg>
-          <span>{tabNotice}</span>
-        </div>
-      )}
     </div>
   );
 };

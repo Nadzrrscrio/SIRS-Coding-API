@@ -95,6 +95,7 @@ export const VendorFilterBar: React.FC<VendorFilterBarProps> = ({
             <option value="rumah sakit">Rumah Sakit</option>
             <option value="klinik">Klinik</option>
             <option value="developer">Developer</option>
+            <option value="lainnya">Lainnya</option>
           </select>
           <svg
             className="vendor-select-arrow"

@@ -1,16 +1,26 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { clearAdminSession } from '../../auth/session';
 
 export interface SimulasiHeaderProps {
   activeTab?: string;
   onTabChange?: (tab: string) => void;
   onNavigateLanding?: () => void;
+  onNavigateManajemen?: () => void;
+  onNavigateLogin?: () => void;
+  onInfoToast?: (message: string) => void;
 }
 
 export const SimulasiHeader: React.FC<SimulasiHeaderProps> = ({
   activeTab = 'Simulasi',
   onTabChange,
   onNavigateLanding,
+  onNavigateManajemen,
+  onNavigateLogin,
+  onInfoToast,
 }) => {
+  const navigate = useNavigate();
+
   const navItems = [
     { key: 'Simulasi', label: 'Simulasi' },
     { key: 'Dokumentasi', label: 'Dokumentasi' },
@@ -22,15 +32,28 @@ export const SimulasiHeader: React.FC<SimulasiHeaderProps> = ({
   const handleNavClick = (key: string, e: React.MouseEvent) => {
     e.preventDefault();
     if (key === 'Keluar') {
-      window.location.hash = '#login';
+      clearAdminSession();
+      if (onNavigateLogin) {
+        onNavigateLogin();
+      } else {
+        navigate('/admin/login', { replace: true });
+      }
       return;
     }
     if (key === 'Manajemen') {
-      window.location.hash = '#manajemen';
+      if (onNavigateManajemen) {
+        onNavigateManajemen();
+      } else {
+        navigate('/admin/manajemen');
+      }
       return;
     }
-    if (key === 'Dokumentasi' || key === 'Redoc') {
-      // Tombol kosong tanpa fungsi perpindahan
+    if (key === 'Dokumentasi') {
+      onInfoToast?.('Dokumentasi API lengkap segera hadir.');
+      return;
+    }
+    if (key === 'Redoc') {
+      onInfoToast?.('Spesifikasi Redoc API segera hadir.');
       return;
     }
     if (onTabChange) {
@@ -38,12 +61,27 @@ export const SimulasiHeader: React.FC<SimulasiHeaderProps> = ({
     }
   };
 
+  const handleLogoClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (onNavigateLanding) {
+      onNavigateLanding();
+    } else {
+      navigate('/');
+    }
+  };
+
   return (
-    <header className="simulasi-header" id="simulasi-header">
+    <header className="simulasi-header sirs-animate" id="simulasi-header">
       <div className="simulasi-header__top-bar">
-        <div className="simulasi-brand">
+        <button
+          type="button"
+          className="simulasi-brand"
+          onClick={handleLogoClick}
+          title="Kembali ke Landing Page"
+        >
           <span className="simulasi-brand__logo">UMM</span>
-        </div>
+          <span className="simulasi-brand__sub">SIRS.ID</span>
+        </button>
 
         <nav className="simulasi-nav" aria-label="Menu Utama Simulasi">
           {navItems.map((item) => {

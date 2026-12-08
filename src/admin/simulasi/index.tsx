@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Patient, RekapRumahSakit } from './types/simulasi';
 import { INITIAL_PATIENTS } from './data/mockPatients';
 import SimulasiHeader from './components/SimulasiHeader';
@@ -7,6 +8,7 @@ import PatientTable from './components/PatientTable';
 import AddPatientModal from './components/AddPatientModal';
 import SimulasiErrorBoundary from './components/SimulasiErrorBoundary';
 import PatientDetailPage from './detail';
+import InfoToast from '../../components/InfoToast/InfoToast';
 import './Simulasi.css';
 
 export interface SimulasiPageProps {
@@ -16,46 +18,23 @@ export interface SimulasiPageProps {
 
 export default function SimulasiPage({
   onNavigateLanding,
-}: SimulasiPageProps) {
+}: SimulasiPageProps = {}) {
+  const navigate = useNavigate();
+  const { patientId } = useParams<{ patientId?: string }>();
+
   const [patients, setPatients] = useState<Patient[]>(INITIAL_PATIENTS);
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(() => {
-    const hash = window.location.hash.toLowerCase();
-    if (hash.includes('detail')) {
-      return INITIAL_PATIENTS[0];
-    }
-    return null;
-  });
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('Simulasi');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string>(
     new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
   );
 
-  // Sync with browser hash changes for seamless navigation
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.toLowerCase();
-      if (hash.includes('detail')) {
-        const idMatch = window.location.hash.match(/id=([^&]+)/);
-        if (idMatch && idMatch[1]) {
-          const found = patients.find((p) => p.id === idMatch[1]);
-          if (found) {
-            setSelectedPatient(found);
-            return;
-          }
-        }
-        if (!selectedPatient) {
-          setSelectedPatient(patients[0]);
-        }
-      } else if (!hash.includes('detail') && selectedPatient) {
-        setSelectedPatient(null);
-      }
-    };
-
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [patients, selectedPatient]);
+  const selectedPatient = useMemo(() => {
+    if (!patientId) return null;
+    return patients.find((p) => p.id === patientId) ?? patients[0] ?? null;
+  }, [patientId, patients]);
 
   const rekap: RekapRumahSakit = useMemo(() => {
     try {
@@ -65,7 +44,7 @@ export default function SimulasiPage({
       const rawatInapCount = rawatInapPatients.length;
 
       const totalBiaya = patients.reduce((acc, p) => acc + (Number(p.total) || 0), 0);
-      
+
       const totalLamaRawat = patients.reduce(
         (acc, p) => acc + (Number(p.lamaRawatDays) || 1),
         0
@@ -119,19 +98,19 @@ export default function SimulasiPage({
     setPatients((prev) => [newPatient, ...prev]);
   }, []);
 
-  const handleViewDetail = useCallback((patient: Patient) => {
-    setSelectedPatient(patient);
-    window.location.hash = `#simulasi-detail?id=${patient.id}`;
-  }, []);
+  const handleViewDetail = useCallback(
+    (patient: Patient) => {
+      navigate(`/admin/simulasi/${encodeURIComponent(patient.id)}`);
+    },
+    [navigate]
+  );
 
   const handleBackFromDetail = useCallback(() => {
-    setSelectedPatient(null);
-    window.location.hash = '#simulasi';
-  }, []);
+    navigate('/admin/simulasi');
+  }, [navigate]);
 
   const handleUpdatePatient = useCallback((updated: Patient) => {
     setPatients((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-    setSelectedPatient(updated);
   }, []);
 
   const nextMrNumber = useMemo(() => {
@@ -139,7 +118,7 @@ export default function SimulasiPage({
     return `RM-${String(num).padStart(4, '0')}`;
   }, [patients.length]);
 
-  // If a patient is selected, render the dedicated Detail Page
+  // If URL specifies a patientId, render the dedicated Detail Page
   if (selectedPatient) {
     return (
       <SimulasiErrorBoundary>
@@ -147,8 +126,10 @@ export default function SimulasiPage({
           patient={selectedPatient}
           onBack={handleBackFromDetail}
           onUpdatePatient={handleUpdatePatient}
-          onNavigateLanding={onNavigateLanding}
+          onNavigateLanding={onNavigateLanding ?? (() => navigate('/'))}
+          onInfoToast={setToastMsg}
         />
+        <InfoToast message={toastMsg} onClose={() => setToastMsg(null)} />
       </SimulasiErrorBoundary>
     );
   }
@@ -167,23 +148,28 @@ export default function SimulasiPage({
           <SimulasiHeader
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            onNavigateLanding={onNavigateLanding}
+            onNavigateLanding={onNavigateLanding ?? (() => navigate('/'))}
+            onInfoToast={setToastMsg}
           />
 
           {/* Rekap Rumah Sakit Metrics */}
-          <RekapCards
-            rekap={rekap}
-            onRefresh={handleRefreshData}
-            isRefreshing={isRefreshing}
-            lastUpdated={lastUpdated}
-          />
+          <div className="sirs-animate sirs-delay-1">
+            <RekapCards
+              rekap={rekap}
+              onRefresh={handleRefreshData}
+              isRefreshing={isRefreshing}
+              lastUpdated={lastUpdated}
+            />
+          </div>
 
           {/* Patient List Table & Actions */}
-          <PatientTable
-            patients={patients}
-            onAddPatient={() => setIsAddModalOpen(true)}
-            onViewDetail={handleViewDetail}
-          />
+          <div className="sirs-animate sirs-delay-2">
+            <PatientTable
+              patients={patients}
+              onAddPatient={() => setIsAddModalOpen(true)}
+              onViewDetail={handleViewDetail}
+            />
+          </div>
 
           {/* Add Patient Modal */}
           {isAddModalOpen && (
@@ -194,6 +180,8 @@ export default function SimulasiPage({
             />
           )}
         </div>
+
+        <InfoToast message={toastMsg} onClose={() => setToastMsg(null)} />
       </div>
     </SimulasiErrorBoundary>
   );

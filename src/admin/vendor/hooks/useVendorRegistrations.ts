@@ -1,10 +1,10 @@
 /**
  * useVendorRegistrations custom hook
- * Manages registration state, persistence, filtering, approval/rejection workflows,
- * and comprehensive exception handling.
+ * Manages registration state, persistence, cross-tab sync, filtering,
+ * approval/rejection workflows, and comprehensive exception handling.
  */
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   VendorRegistration,
   RegistrationStatus,
@@ -17,12 +17,12 @@ import {
   safeVendorStorage,
 } from '../utils/vendorUtils';
 
-const STORAGE_KEY = 'sirs_vendor_registrations_v1';
+export const VENDOR_REGISTRATIONS_STORAGE_KEY = 'sirs_vendor_registrations_v1';
 
 export function useVendorRegistrations() {
   const [registrations, setRegistrations] = useState<VendorRegistration[]>(() => {
     return safeVendorStorage.get<VendorRegistration[]>(
-      STORAGE_KEY,
+      VENDOR_REGISTRATIONS_STORAGE_KEY,
       INITIAL_VENDOR_REGISTRATIONS
     );
   });
@@ -48,10 +48,26 @@ export function useVendorRegistrations() {
 
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
+  // Sync live across browser tabs (e.g. Guest submits /register while Admin views /admin/manajemen)
+  useEffect(() => {
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === VENDOR_REGISTRATIONS_STORAGE_KEY) {
+        setRegistrations(
+          safeVendorStorage.get<VendorRegistration[]>(
+            VENDOR_REGISTRATIONS_STORAGE_KEY,
+            INITIAL_VENDOR_REGISTRATIONS
+          )
+        );
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
   // Sync to local storage on change
   const saveRegistrations = useCallback((updated: VendorRegistration[]) => {
     setRegistrations(updated);
-    safeVendorStorage.set(STORAGE_KEY, updated);
+    safeVendorStorage.set(VENDOR_REGISTRATIONS_STORAGE_KEY, updated);
   }, []);
 
   // Filtered registrations with exception handling
@@ -93,10 +109,10 @@ export function useVendorRegistrations() {
   }, [registrations]);
 
   const handleApprove = useCallback(
-    (id: number) => {
+    (id: number): { vendor: VendorRegistration; apiKey: string } | null => {
       try {
         const vendor = registrations.find((r) => r.id === id);
-        if (!vendor) return;
+        if (!vendor) return null;
 
         const newApiKey = vendor.apiKey || generateApiKey();
         const updated = registrations.map((r) => {
@@ -123,12 +139,14 @@ export function useVendorRegistrations() {
           message: `Akses API untuk "${vendor.nama}" (${vendor.org}) berhasil disetujui! Kunci API: ${newApiKey}`,
         });
         setActiveModal({ type: null, vendor: null });
+        return { vendor, apiKey: newApiKey };
       } catch (err) {
         console.error('Error approving registration:', err);
         setNotification({
           type: 'error',
           message: 'Terjadi kesalahan sistem saat menyetujui pendaftaran.',
         });
+        return null;
       }
     },
     [registrations, saveRegistrations]

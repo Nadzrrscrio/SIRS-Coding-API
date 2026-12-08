@@ -1,14 +1,20 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { clearAdminSession } from '../../../auth/session';
 
 export interface DetailHeaderProps {
   onBackToSimulasi?: () => void;
   onNavigateLanding?: () => void;
+  onInfoToast?: (message: string) => void;
 }
 
 export const DetailHeader: React.FC<DetailHeaderProps> = ({
   onBackToSimulasi,
   onNavigateLanding,
+  onInfoToast,
 }) => {
+  const navigate = useNavigate();
+
   const navItems = [
     { key: 'Simulasi', label: 'Simulasi', active: true },
     { key: 'Dokumentasi', label: 'Dokumentasi', active: false },
@@ -19,30 +25,51 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
 
   const handleNavClick = (key: string, e: React.MouseEvent) => {
     e.preventDefault();
-    if (key === 'Simulasi' && onBackToSimulasi) {
-      onBackToSimulasi();
+    if (key === 'Simulasi') {
+      if (onBackToSimulasi) onBackToSimulasi();
+      else navigate('/admin/simulasi');
       return;
     }
     if (key === 'Keluar') {
-      window.location.hash = '#login';
+      clearAdminSession();
+      navigate('/admin/login', { replace: true });
       return;
     }
     if (key === 'Manajemen') {
-      window.location.hash = '#manajemen';
+      navigate('/admin/manajemen');
       return;
     }
-    if (key === 'Dokumentasi' || key === 'Redoc') {
-      // Empty action
+    if (key === 'Dokumentasi') {
+      onInfoToast?.('Dokumentasi API lengkap segera hadir.');
+      return;
+    }
+    if (key === 'Redoc') {
+      onInfoToast?.('Spesifikasi Redoc API segera hadir.');
       return;
     }
   };
 
+  const handleLogoClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (onNavigateLanding) {
+      onNavigateLanding();
+    } else {
+      navigate('/');
+    }
+  };
+
   return (
-    <header className="detail-simulasi-header" id="detail-simulasi-header">
+    <header className="detail-simulasi-header sirs-animate" id="detail-simulasi-header">
       <div className="detail-simulasi-header__top-bar">
-        <div className="detail-simulasi-brand">
+        <button
+          type="button"
+          className="detail-simulasi-brand"
+          onClick={handleLogoClick}
+          title="Kembali ke Landing Page"
+        >
           <span className="detail-simulasi-brand__logo">UMM</span>
-        </div>
+          <span className="detail-simulasi-brand__sub">SIRS.ID</span>
+        </button>
 
         <nav className="detail-simulasi-nav" aria-label="Menu Utama Simulasi Detail">
           {navItems.map((item) => (

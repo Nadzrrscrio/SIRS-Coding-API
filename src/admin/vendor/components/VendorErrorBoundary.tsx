@@ -39,7 +39,7 @@ export class VendorErrorBoundary extends Component<Props, State> {
 
   private handleGoSimulasi = () => {
     try {
-      window.location.hash = '#simulasi';
+      window.location.href = '/admin/simulasi';
     } catch {
       window.location.reload();
     }

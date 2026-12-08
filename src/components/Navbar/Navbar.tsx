@@ -1,53 +1,96 @@
 /**
  * Navbar component.
- * Single Responsibility: renders the top navigation bar with logo and nav links.
+ * Unified full-width floating pill navigation bar for Landing, TryOut, and Register pages.
+ * Strictly guest-only: contains no admin entry links.
  */
 
+import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import './Navbar.css';
 
 export interface NavbarProps {
-  currentView?: 'landing' | 'register';
-  onNavigate?: (view: 'landing' | 'register') => void;
+  currentView?: 'landing' | 'register' | 'tryout';
+  variant?: 'compact' | 'wide';
+  onNavigate?: (view: 'landing' | 'register' | 'tryout') => void;
 }
 
-export default function Navbar({ currentView = 'register', onNavigate }: NavbarProps) {
-  const handleLandingClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (onNavigate) {
-      e.preventDefault();
-      onNavigate('landing');
-    }
-  };
+export default function Navbar({
+  currentView,
+  variant = 'wide',
+  onNavigate,
+}: NavbarProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleDemoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const activeView: 'landing' | 'register' | 'tryout' =
+    currentView ??
+    (location.pathname.startsWith('/register') || location.pathname.startsWith('/auth/register')
+      ? 'register'
+      : location.pathname.startsWith('/tryout') || location.pathname.startsWith('/uji-coba')
+        ? 'tryout'
+        : 'landing');
+
+  const goTo = (view: 'landing' | 'register' | 'tryout', e: React.MouseEvent) => {
+    e.preventDefault();
     if (onNavigate) {
-      e.preventDefault();
-      onNavigate('register');
+      onNavigate(view);
+      return;
+    }
+    if (view === 'landing') {
+      navigate('/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (view === 'tryout') {
+      navigate('/tryout');
+    } else {
+      navigate('/register');
     }
   };
 
   return (
-    <nav className="navbar" id="navbar">
-      <div className="navbar__logo" id="navbar-logo">
-        <span className="navbar__logo-text">UMM</span>
-      </div>
-      <div className="navbar__links">
+    <header className={`navbar-shell ${variant === 'wide' ? 'navbar-shell--wide' : ''}`}>
+      <nav
+        className={`navbar ${variant === 'wide' ? 'navbar--wide' : ''}`}
+        id="navbar"
+        aria-label="Navigasi utama"
+      >
         <a
-          href="#landing"
-          className="navbar__link"
-          id="nav-landing"
-          onClick={handleLandingClick}
+          href="/"
+          className="navbar__logo"
+          id="navbar-logo"
+          onClick={(e) => goTo('landing', e)}
+          aria-label="SIRS.ID Beranda"
         >
-          Landing
+          <span className="navbar__logo-text">UMM</span>
+          <span className="navbar__logo-sub">SIRS.ID</span>
         </a>
-        <a
-          href="#demo"
-          className="navbar__link"
-          id="nav-demo"
-          onClick={handleDemoClick}
-        >
-          Demo
-        </a>
-      </div>
-    </nav>
+
+        <div className="navbar__links">
+          <a
+            href="/"
+            className={`navbar__link ${activeView === 'landing' ? 'navbar__link--active' : ''}`}
+            id="nav-landing"
+            onClick={(e) => goTo('landing', e)}
+          >
+            Landing
+          </a>
+          <a
+            href="/tryout"
+            className={`navbar__link ${activeView === 'tryout' ? 'navbar__link--active' : ''}`}
+            id="nav-demo"
+            onClick={(e) => goTo('tryout', e)}
+          >
+            Uji Coba
+          </a>
+          <a
+            href="/register"
+            className={`navbar__link ${activeView === 'register' ? 'navbar__link--active' : ''}`}
+            id="nav-register"
+            onClick={(e) => goTo('register', e)}
+          >
+            Daftar API
+          </a>
+        </div>
+      </nav>
+    </header>
   );
 }

@@ -1,17 +1,16 @@
 /**
  * HomeRegister page.
- * Assembles Navbar, hero header, RegisterForm, Footer, and WhatsAppFab
+ * Assembles full-width Navbar, hero header, RegisterForm, Footer, and WhatsAppFab
  * with background circle ornaments and responsive layout.
  */
 
-import '../../index.css';
 import Footer from '../../components/Footer/Footer';
 import Navbar from '../../components/Navbar/Navbar';
 import RegisterForm from './components/RegisterForm/RegisterForm';
 import WhatsAppFab from '../../components/WhatsAppFab/WhatsAppFab';
 
 export interface HomeRegisterProps {
-  onNavigate?: (view: 'landing' | 'register') => void;
+  onNavigate?: (view: 'landing' | 'register' | 'tryout') => void;
 }
 
 export default function HomeRegister({ onNavigate }: HomeRegisterProps) {
@@ -25,11 +24,12 @@ export default function HomeRegister({ onNavigate }: HomeRegisterProps) {
       <div className="bg-ornament bg-ornament--bottom-left" aria-hidden="true" />
       <div className="bg-ornament bg-ornament--bottom-right" aria-hidden="true" />
 
-      {/* Navigation Bar */}
-      <Navbar currentView="register" onNavigate={onNavigate} />
+      {/* Unified Full-Width Floating Pill Public Navbar */}
+      <Navbar currentView="register" variant="wide" onNavigate={onNavigate} />
 
       {/* Hero Header */}
       <header className="home-register__header" id="register-header">
+        <span className="home-register__eyebrow">PENDAFTARAN AKSES RESMI</span>
         <h1 className="home-register__title">
           Daftar Akses <span className="home-register__title--accent">API</span>
         </h1>

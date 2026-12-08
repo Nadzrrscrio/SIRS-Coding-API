@@ -1,24 +1,27 @@
 /**
  * VendorHeader component
- * Follows the design pattern of SimulasiHeader:
- * - UMM brand logo
- * - Nav pills: Simulasi, Dokumentasi, Redoc, Manajemen (ACTIVE), Keluar
- * - Hero header with title and subtitle
+ * Unified Admin top bar & hero matching SimulasiHeader, DetailHeader, & AdminLoginHeader.
  */
 
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { clearAdminSession } from '../../auth/session';
 
 export interface VendorHeaderProps {
   onNavigateSimulasi?: () => void;
   onNavigateLogin?: () => void;
   onNavigateLanding?: () => void;
+  onInfoToast?: (message: string) => void;
 }
 
 export const VendorHeader: React.FC<VendorHeaderProps> = ({
   onNavigateSimulasi,
   onNavigateLogin,
   onNavigateLanding,
+  onInfoToast,
 }) => {
+  const navigate = useNavigate();
+
   const navItems = [
     { key: 'Simulasi', label: 'Simulasi' },
     { key: 'Dokumentasi', label: 'Dokumentasi' },
@@ -29,46 +32,46 @@ export const VendorHeader: React.FC<VendorHeaderProps> = ({
 
   const handleNavClick = (key: string, e: React.MouseEvent) => {
     e.preventDefault();
-    try {
-      if (key === 'Simulasi') {
-        if (onNavigateSimulasi) onNavigateSimulasi();
-        else window.location.hash = '#simulasi';
-        return;
-      }
-      if (key === 'Keluar') {
-        if (onNavigateLogin) onNavigateLogin();
-        else window.location.hash = '#login';
-        return;
-      }
-      if (key === 'Dokumentasi' || key === 'Redoc') {
-        // Tombol kosong tanpa perpindahan sesuai instruksi
-        return;
-      }
-      if (key === 'Manajemen') {
-        // Sudah di halaman manajemen
-        return;
-      }
-    } catch (err) {
-      console.error(`Navigation error for key "${key}":`, err);
+    if (key === 'Simulasi') {
+      if (onNavigateSimulasi) onNavigateSimulasi();
+      else navigate('/admin/simulasi');
+      return;
+    }
+    if (key === 'Keluar') {
+      clearAdminSession();
+      if (onNavigateLogin) onNavigateLogin();
+      else navigate('/admin/login', { replace: true });
+      return;
+    }
+    if (key === 'Dokumentasi') {
+      onInfoToast?.('Dokumentasi API lengkap segera hadir.');
+      return;
+    }
+    if (key === 'Redoc') {
+      onInfoToast?.('Spesifikasi Redoc API segera hadir.');
+      return;
     }
   };
 
   const handleLogoClick = (e: React.MouseEvent) => {
     e.preventDefault();
     if (onNavigateLanding) onNavigateLanding();
-    else {
-      window.location.hash = '';
-      window.location.pathname = '/';
-    }
+    else navigate('/');
   };
 
   return (
-    <header className="vendor-header" id="vendor-header">
-      {/* Top Bar with Brand & Nav Pills */}
+    <header className="vendor-header sirs-animate" id="vendor-header">
+      {/* Unified Floating Pill Top Bar */}
       <div className="vendor-header__top-bar">
-        <div className="vendor-brand" onClick={handleLogoClick} role="button" tabIndex={0}>
+        <button
+          type="button"
+          className="vendor-brand"
+          onClick={handleLogoClick}
+          title="Kembali ke Landing Page"
+        >
           <span className="vendor-brand__logo">UMM</span>
-        </div>
+          <span className="vendor-brand__sub">SIRS.ID</span>
+        </button>
 
         <nav className="vendor-nav" aria-label="Menu Utama Layanan">
           {navItems.map((item) => {
@@ -94,7 +97,7 @@ export const VendorHeader: React.FC<VendorHeaderProps> = ({
           SIRS <span className="vendor-header__title--accent">Coding Service</span>
         </h1>
         <p className="vendor-header__subtitle">
-          Simulasi nyata: alur pasien end to end, coding ICD-10, klaim IN-CBG, dan rekap rumah sakit.
+          Kelola akun pengguna, kredensial API Key, dan persetujuan registrasi akses dalam satu dashboard terpadu.
         </p>
       </div>
     </header>
